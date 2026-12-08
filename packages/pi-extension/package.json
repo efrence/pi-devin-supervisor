@@ -10,8 +10,17 @@
     "pi-extension",
     "pi-package"
   ],
+  "homepage": "https://github.com/efrence/pi-devin-supervisor#readme",
+  "bugs": {
+    "url": "https://github.com/efrence/pi-devin-supervisor/issues"
+  },
   "license": "MIT",
   "author": "Efren Carbajal",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/efrence/pi-devin-supervisor.git",
+    "directory": "packages/pi-extension"
+  },
   "files": [
     "dist",
     "src",
