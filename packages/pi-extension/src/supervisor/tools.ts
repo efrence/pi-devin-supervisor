@@ -9,20 +9,26 @@ import {
 } from "../../vendor/core.mjs";
 import { langfuseConfigFromEnv, workerEnvFileDefaults } from "./environment.js";
 import { compactWorker, formatWorker, text } from "./presenter.js";
+import { registeredToolName, type ToolPrefix } from "../coexistence.js";
 import type { SupervisorRuntime } from "./runtime.js";
 
 /** Registers Pi tools as thin adapters over core worker use cases. Validation
  * here is interface validation; worker invariants remain in the core. */
-export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime): void {
+export function registerWorkerTools(
+  pi: ExtensionAPI,
+  runtime: SupervisorRuntime,
+  prefix: ToolPrefix,
+): void {
+  const name = (base: string) => registeredToolName(prefix, base);
   pi.registerTool(
     defineTool({
-      name: "worker_spawn",
+      name: name("worker_spawn"),
       label: "Spawn Devin Worker",
       description:
         "Start or enqueue an independent Devin worker through devin acp. Returns promptly with a stable worker ID; detailed activity never enters supervisor context automatically.",
       promptSnippet: "Delegate implementation work to an independent Devin worker",
       promptGuidelines: [
-        "Use worker_spawn for independent implementation tasks that benefit from Devin.",
+        `Use ${prefix}worker_spawn for independent implementation tasks that benefit from Devin.`,
         "Write self-contained prompts with acceptance criteria, relevant paths, and constraints.",
         "Prefer workspacePolicy git-worktree when the worker edits a repository.",
         "After a successful spawn, end the turn or do independent work. Never use shell sleep, retry loops, or repeated status checks merely to wait; worker notifications wake the supervisor.",
@@ -49,8 +55,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
         args: Type.Optional(Type.Array(Type.String())),
         model: Type.Optional(
           Type.String({
-            description:
-              "Exact session-advertised Devin model identifier. Do not invent aliases; omit unless the user asked for a model or worker_runtime_info has shown the available values.",
+            description: `Exact session-advertised Devin model identifier. Do not invent aliases; omit unless the user asked for a model or ${prefix}worker_runtime_info has shown the available values.`,
           }),
         ),
         mode: Type.Optional(
@@ -126,7 +131,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
         };
         const worker = await manager.spawnWorker(input);
         return text(
-          `Worker queued or started.\n${formatWorker(worker)}\n\nUse worker_status, worker_result, or bounded worker_activity with this workerId.`,
+          `Worker queued or started.\n${formatWorker(worker)}\n\nUse ${prefix}worker_status, ${prefix}worker_result, or bounded ${prefix}worker_activity with this workerId.`,
           compactWorker(worker),
         );
       },
@@ -135,7 +140,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
 
   pi.registerTool(
     defineTool({
-      name: "worker_set_mode",
+      name: name("worker_set_mode"),
       label: "Set Devin Worker Mode",
       description:
         "Change a live Devin worker permission mode over the ACP control plane without queueing behind the current turn. Safe supervised values are accept-edits, ask, and plan; smart/bypass require explicit operator authority.",
@@ -154,7 +159,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
 
   pi.registerTool(
     defineTool({
-      name: "worker_list",
+      name: name("worker_list"),
       label: "List Devin Workers",
       description:
         "List compact worker states and open pending requests without returning transcripts.",
@@ -171,7 +176,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
 
   pi.registerTool(
     defineTool({
-      name: "worker_status",
+      name: name("worker_status"),
       label: "Devin Worker Status",
       description:
         "Inspect one worker state, capabilities, usage, and pending requests without returning its full transcript.",
@@ -189,10 +194,9 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
 
   pi.registerTool(
     defineTool({
-      name: "worker_request",
+      name: name("worker_request"),
       label: "Inspect Devin Worker Request",
-      description:
-        "Inspect one pending worker permission/input request, including exact command/input metadata correlated from ACP tool-call updates, offered options, grant scope, revision, and decision state. Always inspect before worker_respond.",
+      description: `Inspect one pending worker permission/input request, including exact command/input metadata correlated from ACP tool-call updates, offered options, grant scope, revision, and decision state. Always inspect before ${prefix}worker_respond.`,
       promptSnippet: "Inspect exact details of a pending Devin worker request",
       parameters: Type.Object({ worker_id: Type.String(), request_id: Type.String() }),
       annotations: { readOnlyHint: true },
@@ -227,7 +231,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
 
   pi.registerTool(
     defineTool({
-      name: "worker_runtime_info",
+      name: name("worker_runtime_info"),
       label: "Inspect Devin Worker Runtime",
       description:
         "Inspect launch identity, executable resolution, isolated config facts, project permission-rule counts, advertised/current modes and models, applied config evidence, usage, capabilities, and verification state.",
@@ -248,7 +252,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
 
   pi.registerTool(
     defineTool({
-      name: "worker_record_verification",
+      name: name("worker_record_verification"),
       label: "Record Devin Worker Verification",
       description:
         "Record independent verification evidence for a worker outcome. The supervisor must verify material claims itself; worker self-report is not verification.",
@@ -280,7 +284,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
 
   pi.registerTool(
     defineTool({
-      name: "worker_result",
+      name: name("worker_result"),
       label: "Devin Worker Result",
       description:
         "Return a worker final outcome and artifact/workspace references. Running workers return state only.",
@@ -303,7 +307,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
 
   pi.registerTool(
     defineTool({
-      name: "worker_activity",
+      name: name("worker_activity"),
       label: "Devin Worker Activity",
       description:
         "Retrieve bounded recent local journal events for one worker. This explicitly enters supervisor context; use small limits.",
@@ -347,7 +351,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
 
   pi.registerTool(
     defineTool({
-      name: "worker_steer",
+      name: name("worker_steer"),
       label: "Steer Devin Worker",
       description:
         "Send an additional instruction to a running worker using ACP v1 session/prompt steering semantics. It does not guarantee interruption timing.",
@@ -364,7 +368,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
 
   pi.registerTool(
     defineTool({
-      name: "worker_cancel",
+      name: name("worker_cancel"),
       label: "Cancel Devin Worker",
       description:
         "Cancel the worker current ACP turn. Cancellation does not delete the journal or workspace; background shells are killed best-effort with the adapter process group.",
@@ -381,7 +385,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
 
   pi.registerTool(
     defineTool({
-      name: "worker_respond",
+      name: name("worker_respond"),
       label: "Respond to Devin Worker Request",
       description:
         "Resolve a specific currently open worker permission or input request. Stale, cancelled, answered, or invalidated requests are rejected.",
@@ -436,7 +440,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
 
   pi.registerTool(
     defineTool({
-      name: "worker_trace",
+      name: name("worker_trace"),
       label: "Query Devin Worker Trace",
       description:
         "Query Langfuse observations for a worker trace. Returns a bounded summary, never raw payloads. Requires Langfuse export to be enabled.",
@@ -514,7 +518,7 @@ export function registerWorkerTools(pi: ExtensionAPI, runtime: SupervisorRuntime
 
   pi.registerTool(
     defineTool({
-      name: "langfuse_export_status",
+      name: name("langfuse_export_status"),
       label: "Langfuse Export Status",
       description: "Report Langfuse exporter health: queue depth, drops, failures, checkpoints.",
       promptSnippet: "Report Langfuse exporter health",

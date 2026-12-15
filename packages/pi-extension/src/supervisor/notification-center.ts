@@ -15,6 +15,7 @@ export class NotificationCenter {
     private readonly pi: ExtensionAPI,
     private readonly getManager: () => WorkerManager | undefined,
     private readonly getCtx: () => ExtensionContext | undefined,
+    private readonly getToolPrefix: () => string = () => "",
   ) {}
 
   async notifyImportant(workerId: string, type: string, data: unknown): Promise<void> {
@@ -54,7 +55,7 @@ export class NotificationCenter {
       const request = worker?.pendingRequests.find(
         (item) => item.state === "open" && (!eventRequestId || item.requestId === eventRequestId),
       );
-      message = `<worker-notification>\n<type>${request?.kind === "elicitation" ? "input_requested" : "permission_requested"}</type>\n<worker_id>${workerId}</worker_id>\n<label>${escapeXml(label)}</label>\n<request_id>${request?.requestId ?? "unknown"}</request_id>\n<next_action>Use worker_request to inspect exact details, then worker_respond for this specific request.</next_action>\n</worker-notification>`;
+      message = `<worker-notification>\n<type>${request?.kind === "elicitation" ? "input_requested" : "permission_requested"}</type>\n<worker_id>${workerId}</worker_id>\n<label>${escapeXml(label)}</label>\n<request_id>${request?.requestId ?? "unknown"}</request_id>\n<next_action>Use ${this.getToolPrefix()}worker_request to inspect exact details, then ${this.getToolPrefix()}worker_respond for this specific request.</next_action>\n</worker-notification>`;
       ctx.ui.notify(
         `Devin worker ${label} is waiting: ${request?.summary ?? "request"}`,
         "warning",
@@ -63,7 +64,7 @@ export class NotificationCenter {
       message = `<worker-notification>\n<type>progress</type>\n<worker_id>${workerId}</worker_id>\n<label>${escapeXml(label)}</label>\n<next_action>The worker is producing plans or tool calls. Inspect only if useful; otherwise end your turn quietly.</next_action>\n</worker-notification>`;
     } else {
       const status = type.replace("worker_", "");
-      message = `<worker-notification>\n<type>${status}</type>\n<worker_id>${workerId}</worker_id>\n<label>${escapeXml(label)}</label>\n<next_action>Use worker_result for the final outcome or worker_activity for bounded details.</next_action>\n</worker-notification>`;
+      message = `<worker-notification>\n<type>${status}</type>\n<worker_id>${workerId}</worker_id>\n<label>${escapeXml(label)}</label>\n<next_action>Use ${this.getToolPrefix()}worker_result for the final outcome or ${this.getToolPrefix()}worker_activity for bounded details.</next_action>\n</worker-notification>`;
       ctx.ui.notify(
         `Devin worker ${label}: ${status}`,
         type === "worker_failed" || type === "worker_disconnected" ? "error" : "info",
@@ -113,7 +114,7 @@ export class NotificationCenter {
           "warning",
         );
         this.send(
-          `<worker-notification>\n<type>inactivity_suspected</type>\n<worker_id>${worker.workerId}</worker_id>\n<quiet_ms>${ageMs}</quiet_ms>\n<next_action>Use worker_status; quietness is not proof of failure.</next_action>\n</worker-notification>`,
+          `<worker-notification>\n<type>inactivity_suspected</type>\n<worker_id>${worker.workerId}</worker_id>\n<quiet_ms>${ageMs}</quiet_ms>\n<next_action>Use ${this.getToolPrefix()}worker_status; quietness is not proof of failure.</next_action>\n</worker-notification>`,
         );
       }
     }, 30_000);

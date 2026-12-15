@@ -7,6 +7,8 @@ description: Coordinate independent Devin CLI workers through Pi worker_spawn/wo
 
 Pi is the supervisor. Devin workers are independent ACP agents; their transcripts, tool output, files, and shell output do not automatically enter Pi context. Use the worker journal and bounded inspection tools deliberately.
 
+When `devin_worker_spawn` is available, this supervisor is coinstalled with other(s): use the `devin_` prefix for every tool named below (for example `devin_worker_respond`, `devin_langfuse_export_status`). Unprefixed `worker_*` tools belong to a different supervisor. Use `/devin-worker <workerId>` to open a Devin worker directly.
+
 ## Delegation discipline
 
 1. Use `worker_spawn` for independent implementation or verification work that benefits from Devin.
